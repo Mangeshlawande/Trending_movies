@@ -23,17 +23,18 @@ function App() {
         ? `${API_BASE_URL}/search/movie?query=${encodeURIComponent(query)}`
         : `${API_BASE_URL}/discover/movie?sort_by=popularity.desc`;
       const response = await fetch(endpoint, API_OPTIONS);
-      if (!response.ok) throw new Error(`Status: ${response.status}`);
+      if (!response.ok) throw new Error(`Failed to fetch movies. Status: ${response.status}`);
       const data = await response.json();
       setMovieList(data.results || []);
     } catch (error) {
+      console.error('Error Fetching Movies:', error);
       setErrorMessage('Error fetching movies. Please try again later.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  useEffect(() => { fetchMovies(); }, []);
+  useEffect(() => { fetchMovies(searchTerm); }, [searchTerm]);
 
   return (
     <main>
@@ -46,7 +47,7 @@ function App() {
         </header>
         <section className="all-movies">
           <h2>All Movies</h2>
-          {isLoading ? <p>Loading...</p> : errorMessage ? <p>{errorMessage}</p> : <ul>{movieList.map(m => <li key={m.id}>{m.title}</li>)}</ul>}
+          {isLoading ? <p>Loading...</p> : errorMessage ? <p className="text-red-500">{errorMessage}</p> : <ul>{movieList.map(m => <li key={m.id}>{m.title}</li>)}</ul>}
         </section>
       </div>
     </main>
