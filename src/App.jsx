@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
+import { useDebounce } from 'react-use';
 import './App.css';
 import Search from './components/Search.jsx';
+import Spinner from './components/spinner.jsx';
+import MovieCard from './components/MovieCard.jsx';
 
 function App() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const [movieList, setMovieList] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useDebounce(() => { setDebouncedSearchTerm(searchTerm); }, 500, [searchTerm]);
 
   const API_BASE_URL = 'https://api.themoviedb.org/3';
   const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
@@ -34,7 +40,7 @@ function App() {
     }
   };
 
-  useEffect(() => { fetchMovies(searchTerm); }, [searchTerm]);
+  useEffect(() => { fetchMovies(debouncedSearchTerm); }, [debouncedSearchTerm]);
 
   return (
     <main>
@@ -47,7 +53,9 @@ function App() {
         </header>
         <section className="all-movies">
           <h2>All Movies</h2>
-          {isLoading ? <p>Loading...</p> : errorMessage ? <p className="text-red-500">{errorMessage}</p> : <ul>{movieList.map(m => <li key={m.id}>{m.title}</li>)}</ul>}
+          {isLoading ? <Spinner /> : errorMessage ? <p className="text-red-500">{errorMessage}</p> : (
+            <ul>{movieList.map((movie) => <MovieCard key={movie.id} movie={movie} />)}</ul>
+          )}
         </section>
       </div>
     </main>
