@@ -1,8 +1,48 @@
-import { Client } from "appwrite";
+import { Client, Query, TablesDB, ID } from "appwrite";
 
+const DATABASE_ID = import.meta.env.VITE_APPWRITE_DATABASE_ID;
+const TABLE_ID = import.meta.env.VITE_APPWRITE_TABLE_ID;
 const PROJECT_ID = import.meta.env.VITE_APPWRITE_PROJECT_ID;
 const PROJECT_ENDPOINT = import.meta.env.VITE_APPWRITE_ENDPOINT;
 
 const client = new Client()
     .setEndpoint(PROJECT_ENDPOINT)
     .setProject(PROJECT_ID);
+
+const tablesDB = new TablesDB(client);
+
+export const updateSearchCount = async (searchTerm, movie) => {
+    try {
+        const normalizedSearchTerm = searchTerm.trim().toLowerCase();
+        const result = await tablesDB.listRows({
+            databaseId: DATABASE_ID,
+            tableId: TABLE_ID,
+            queries: [Query.equal("searchTerm", normalizedSearchTerm)]
+        });
+        if (result.rows.length > 0) {
+            const row = result.rows[0];
+            await tablesDB.updateRow({
+                databaseId: DATABASE_ID,
+                tableId: TABLE_ID,
+                rowId: row.$id,
+                data: { count: row.count + 1 }
+            });
+        } else {
+            await tablesDB.createRow({
+                databaseId: DATABASE_ID,
+                tableId: TABLE_ID,
+                rowId: ID.unique(),
+                data: {
+                    searchTerm: normalizedSearchTerm,
+                    count: 1,
+                    movie_id: movie.id,
+                    poster_url: movie.poster_path
+                        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+                        : null
+                }
+            });
+        }
+    } catch (error) {
+        console.error("Error updating search count:", error);
+    }
+};
