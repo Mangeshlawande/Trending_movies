@@ -13,21 +13,32 @@ const tablesDB = new TablesDB(client);
 
 export const updateSearchCount = async (searchTerm, movie) => {
     try {
-        const normalizedSearchTerm = searchTerm.trim().toLowerCase();
+
+        const normalizedSearchTerm =
+            searchTerm.trim().toLowerCase();
+
         const result = await tablesDB.listRows({
             databaseId: DATABASE_ID,
             tableId: TABLE_ID,
-            queries: [Query.equal("searchTerm", normalizedSearchTerm)]
+            queries: [
+                Query.equal("searchTerm", normalizedSearchTerm)
+            ]
         });
+
         if (result.rows.length > 0) {
             const row = result.rows[0];
+
             await tablesDB.updateRow({
                 databaseId: DATABASE_ID,
                 tableId: TABLE_ID,
                 rowId: row.$id,
-                data: { count: row.count + 1 }
+                data: {
+                    count: row.count + 1
+                }
             });
+
         } else {
+
             await tablesDB.createRow({
                 databaseId: DATABASE_ID,
                 tableId: TABLE_ID,
@@ -41,8 +52,36 @@ export const updateSearchCount = async (searchTerm, movie) => {
                         : null
                 }
             });
+
         }
+
     } catch (error) {
-        console.error("Error updating search count:", error);
+        console.error(
+            "Error updating search count:",
+            error
+        );
     }
 };
+
+export const getTrendingMovies = async () => {
+    try {
+        const result = await tablesDB.listRows({
+            databaseId: DATABASE_ID,
+            tableId: TABLE_ID,
+            queries: [
+                Query.orderDesc("count"),
+                Query.limit(5),
+            ]
+        });
+
+        return result.rows;
+
+
+    } catch (error) {
+        console.error(
+            "Error fetching trending movies:",
+            error
+        );
+    }
+    return [];
+}
