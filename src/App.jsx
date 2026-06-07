@@ -4,6 +4,7 @@ import './App.css';
 import Search from './components/Search.jsx';
 import Spinner from './components/spinner.jsx';
 import MovieCard from './components/MovieCard.jsx';
+import { updateSearchCount, getTrendingMovies } from './appwrite.js';
 
 function App() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -11,6 +12,9 @@ function App() {
   const [movieList, setMovieList] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [trendingMovies, setTrendingMovies] = useState([]);
+  const [isTrendingLoading, setIsTrendingLoading] = useState(false);
+  const [trendingError, setTrendingError] = useState('');
 
   useDebounce(() => { setDebouncedSearchTerm(searchTerm); }, 500, [searchTerm]);
 
@@ -19,6 +23,20 @@ function App() {
   const API_OPTIONS = {
     method: 'GET',
     headers: { accept: 'application/json', Authorization: `Bearer ${API_KEY}` },
+  };
+
+  const loadTrendingMovies = async () => {
+    setIsTrendingLoading(true);
+    setTrendingError('');
+    try {
+      const movies = await getTrendingMovies();
+      setTrendingMovies(movies || []);
+    } catch (error) {
+      console.error('Error Fetching Trending Movies:', error);
+      setTrendingError('Failed to load trending movies.');
+    } finally {
+      setIsTrendingLoading(false);
+    }
   };
 
   const fetchMovies = async (query = '') => {
@@ -32,6 +50,11 @@ function App() {
       if (!response.ok) throw new Error(`Failed to fetch movies. Status: ${response.status}`);
       const data = await response.json();
       setMovieList(data.results || []);
+      const normalizedQuery = query.trim().toLowerCase();
+      if (normalizedQuery.length >= 3 && data.results?.length > 0) {
+        await updateSearchCount(normalizedQuery, data.results[0]);
+        await loadTrendingMovies();
+      }
     } catch (error) {
       console.error('Error Fetching Movies:', error);
       setErrorMessage('Error fetching movies. Please try again later.');
@@ -41,6 +64,7 @@ function App() {
   };
 
   useEffect(() => { fetchMovies(debouncedSearchTerm); }, [debouncedSearchTerm]);
+  useEffect(() => { loadTrendingMovies(); }, []);
 
   return (
     <main>
@@ -51,6 +75,14 @@ function App() {
           <h1>Find <span className="text-gradient">Movies</span> You'll Enjoy Without the Hassle</h1>
           <Search searchTerm={searchTerm} setSearchTerm={setSearchTerm} />
         </header>
+        <section className="trending">
+          <h2>Trending Movies</h2>
+          {isTrendingLoading ? <Spinner /> : trendingError ? <p className="text-red-500">{trendingError}</p> : trendingMovies.length > 0 ? (
+            <ul>{trendingMovies.map((movie, index) => (
+              <li key={movie.$id}><p>{index + 1}</p><img src={movie.poster_url} alt={movie.searchTerm} /></li>
+            ))}</ul>
+          ) : <p className="text-gray-400">No trending movies found.</p>}
+        </section>
         <section className="all-movies">
           <h2>All Movies</h2>
           {isLoading ? <Spinner /> : errorMessage ? <p className="text-red-500">{errorMessage}</p> : (
